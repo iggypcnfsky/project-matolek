@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="pl">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<title>Project MATOLEK — Protokół Podkowa</title>
+		<style>
+html, body, #canvas {
+	margin: 0;
+	padding: 0;
+	border: 0;
+	width: 100%;
+	height: 100%;
+}
+
+body {
+	color: #eef3f9;
+	background: #10151d;
+	overflow: hidden;
+	touch-action: none;
+	font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+#canvas {
+	display: block;
+	image-rendering: pixelated;
+	image-rendering: crisp-edges;
+}
+
+#canvas:focus {
+	outline: none;
+}
+
+#status {
+	position: fixed;
+	inset: 0;
+	background: radial-gradient(circle at 50% 35%, #1c2636 0%, #0b0f17 100%);
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	gap: 14px;
+	visibility: hidden;
+	z-index: 20;
+	padding: 18px;
+	box-sizing: border-box;
+	overflow-y: auto;
+}
+
+.loader-hero {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 20px;
+	flex-wrap: wrap;
+	max-width: 780px;
+}
+
+#status-splash {
+	width: min(300px, 68vw);
+	aspect-ratio: 4 / 3;
+	object-fit: cover;
+	border-radius: 6px;
+	border: 2px solid #f5c842;
+	box-shadow: 0 16px 46px rgba(0, 0, 0, 0.65);
+}
+
+#status-splash.show-image--false {
+	display: none;
+}
+
+.spinner-box {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	background: rgba(15, 22, 33, 0.88);
+	border: 1.5px solid #394d66;
+	border-top: 3px solid #43d6eb;
+	border-radius: 6px;
+	padding: 10px 14px 8px;
+	box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+}
+
+#loader-goat {
+	width: 156px;
+	height: 176px;
+	image-rendering: pixelated;
+	image-rendering: crisp-edges;
+	display: block;
+}
+
+.spinner-caption {
+	font-size: 10px;
+	letter-spacing: 0.1em;
+	color: #63e0f2;
+	margin-top: 2px;
+	text-transform: uppercase;
+}
+
+#status-label {
+	font-size: 13px;
+	letter-spacing: 0.08em;
+	color: #f5c842;
+	text-transform: uppercase;
+	font-weight: 700;
+}
+
+#status-progress {
+	display: none;
+	width: min(460px, 84vw);
+	height: 12px;
+	appearance: none;
+	border: 1px solid #3c4f68;
+	border-radius: 4px;
+	background: #0b0f16;
+	overflow: hidden;
+}
+
+#status-progress::-webkit-progress-bar {
+	background: #0b0f16;
+}
+
+#status-progress::-webkit-progress-value {
+	background: linear-gradient(90deg, #43d6eb, #f5c842);
+}
+
+#status-progress::-moz-progress-bar {
+	background: linear-gradient(90deg, #43d6eb, #f5c842);
+}
+
+.loader-controls {
+	background: rgba(14, 20, 30, 0.92);
+	border: 1px solid #32445c;
+	border-top: 2px solid #f5c842;
+	border-radius: 6px;
+	padding: 12px 16px;
+	width: min(560px, 90vw);
+	box-sizing: border-box;
+	box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+.loader-controls-title {
+	font-size: 11px;
+	letter-spacing: 0.09em;
+	color: #f5c842;
+	text-transform: uppercase;
+	margin-bottom: 9px;
+	text-align: center;
+}
+
+.loader-controls-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+	gap: 6px 16px;
+	font-size: 12px;
+	line-height: 1.4;
+}
+
+.ctrl-row {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.keycap {
+	display: inline-block;
+	background: #1b2636;
+	border: 1px solid #43d6eb;
+	color: #f8d454;
+	border-radius: 3px;
+	padding: 1px 6px;
+	font-size: 11px;
+	font-weight: 700;
+	white-space: nowrap;
+}
+
+#status-notice {
+	display: none;
+	background-color: #4a2029;
+	border-radius: 6px;
+	border: 1px solid #d94b5f;
+	color: #f7e6e9;
+	line-height: 1.4;
+	max-width: 520px;
+	padding: 14px 18px;
+	text-align: center;
+	z-index: 25;
+}
+
+#web-bar {
+	position: fixed;
+	top: 66px;
+	right: 16px;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	z-index: 12;
+	opacity: 0.34;
+	transition: opacity 0.2s ease;
+	pointer-events: auto;
+}
+
+#web-bar:hover {
+	opacity: 0.96;
+}
+
+.web-btn {
+	background: rgba(14, 20, 30, 0.88);
+	color: #dce7f5;
+	border: 1px solid #384a63;
+	border-radius: 4px;
+	padding: 4px 8px;
+	font-family: inherit;
+	font-size: 10px;
+	cursor: pointer;
+}
+
+.web-btn:hover {
+	border-color: #f5c842;
+	color: #f5c842;
+}
+		</style>
+		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+<meta property="og:title" content="Project MATOLEK: Protokół Podkowa" /><meta property="og:description" content="Koziołek Matołek na hulajnodze z dmuchawą do liści patroluje polskie blokowisko w 3D sprite-stackingu." /><meta property="og:image" content="cover_web.jpg" />
+	</head>
+	<body>
+		<canvas id="canvas">Twoja przeglądarka nie obsługuje elementu canvas.</canvas>
+
+		<noscript>Włącz JavaScript, aby zagrać w Project MATOLEK.</noscript>
+
+		<div id="status">
+			<div class="loader-hero">
+				<img id="status-splash" class="show-image--true fullsize--false use-filter--false" src="index.png" alt="Project MATOLEK">
+				<div class="spinner-box">
+					<canvas id="loader-goat" width="78" height="88"></canvas>
+					<div class="spinner-caption">KOZIOMOBIL 3D • GOTOWY</div>
+				</div>
+			</div>
+			<div id="status-label">Ładowanie Pacanowa...</div>
+			<progress id="status-progress"></progress>
+			<div class="loader-controls">
+				<div class="loader-controls-title">Sterowanie w grze (klawiatura lub pad)</div>
+				<div class="loader-controls-grid">
+					<div class="ctrl-row"><span class="keycap">WASD / Strzałki</span><span>Jazda 360°</span></div>
+					<div class="ctrl-row"><span class="keycap">Spacja</span><span>Boost (Dmuchawa Zbyszka)</span></div>
+					<div class="ctrl-row"><span class="keycap">Shift / Ctrl</span><span>Hamulec / Drift</span></div>
+					<div class="ctrl-row"><span class="keycap">F / X</span><span>Patelnia (Pieszy Tryb Walki)</span></div>
+					<div class="ctrl-row"><span class="keycap">E / Y</span><span>Granat z Mąki</span></div>
+					<div class="ctrl-row"><span class="keycap">Q / R</span><span>Obrót kamery 90°</span></div>
+					<div class="ctrl-row"><span class="keycap">M</span><span>Mapa Pacanowa</span></div>
+					<div class="ctrl-row"><span class="keycap">ESC / F11</span><span>Pauza / Pełny ekran</span></div>
+				</div>
+			</div>
+			<div id="status-notice"></div>
+		</div>
+
+		<div id="web-bar">
+			<button class="web-btn" id="btn-fs" type="button">Pełny ekran [F11]</button>
+		</div>
+
+		<script src="index.js"></script>
+		<script>
+// Live 360° rotating 3D Sprite-Stack Koziołek Matołek on the loading screen!
+(function startSpinningMatolek() {
+	const c = document.getElementById('loader-goat');
+	if (!c) return;
+	const ctx = c.getContext('2d');
+	ctx.imageSmoothingEnabled = false;
+	const sheet = new Image();
+	const emi = new Image();
+	let sheetReady = false;
+	let emiReady = false;
+	sheet.onload = () => { sheetReady = true; };
+	emi.onload = () => { emiReady = true; };
+	sheet.src = 'matolek_koziomobil_slices.png';
+	emi.src = 'matolek_koziomobil_emissive.png';
+
+	const W = 21, L = 28, SLICES = 41;
+	const SQUASH = 0.62;
+	const SCALE = 1.65;
+	let rafId = 0;
+
+	function render(now) {
+		if (!document.getElementById('status')) {
+			cancelAnimationFrame(rafId);
+			return;
+		}
+		ctx.clearRect(0, 0, c.width, c.height);
+		if (sheetReady) {
+			const t = now * 0.001;
+			const angle = t * 1.45;
+			const bob = Math.sin(t * 4.2) * 1.6;
+			const cx = c.width * 0.5;
+			const baseY = c.height - 15 + bob;
+
+			// Ground shadow
+			ctx.save();
+			ctx.fillStyle = 'rgba(4, 8, 14, 0.52)';
+			ctx.beginPath();
+			ctx.ellipse(cx, c.height - 12, 20, 9.5, 0, 0, Math.PI * 2);
+			ctx.fill();
+			ctx.restore();
+
+			// Draw 41 stacked isometric pixel slices (exact same formula as SpriteStack3D!)
+			for (let z = 0; z < SLICES; z++) {
+				ctx.save();
+				ctx.translate(cx, Math.round(baseY - z * 1.35));
+				ctx.scale(SCALE, SCALE * SQUASH);
+				ctx.rotate(angle);
+				ctx.drawImage(sheet, z * W, 0, W, L, -W * 0.5, -L * 0.5, W, L);
+				if (emiReady) {
+					ctx.drawImage(emi, z * W, 0, W, L, -W * 0.5, -L * 0.5, W, L);
+				}
+				ctx.restore();
+			}
+		}
+		rafId = requestAnimationFrame(render);
+	}
+	rafId = requestAnimationFrame(render);
+})();
+
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5409512,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_THREADS_ENABLED = false;
+const engine = new Engine(GODOT_CONFIG);
+
+// Zapobiegaj przewijaniu strony strzałkami i spacją podczas gry
+window.addEventListener('keydown', function (e) {
+	if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', ' '].includes(e.key) || e.code === 'Space') {
+		e.preventDefault();
+	}
+}, { passive: false });
+
+const canvas = document.getElementById('canvas');
+document.getElementById('btn-fs').addEventListener('click', () => {
+	if (!document.fullscreenElement) {
+		document.documentElement.requestFullscreen?.();
+	} else {
+		document.exitFullscreen?.();
+	}
+	canvas.focus();
+});
+
+(function () {
+	const statusOverlay = document.getElementById('status');
+	const statusProgress = document.getElementById('status-progress');
+	const statusNotice = document.getElementById('status-notice');
+	const statusLabel = document.getElementById('status-label');
+
+	let initializing = true;
+	let statusMode = '';
+
+	function setStatusMode(mode) {
+		if (statusMode === mode || !initializing) {
+			return;
+		}
+		if (mode === 'hidden') {
+			statusOverlay.remove();
+			initializing = false;
+			canvas.focus();
+			return;
+		}
+		statusOverlay.style.visibility = 'visible';
+		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
+		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
+		statusMode = mode;
+	}
+
+	function setStatusNotice(text) {
+		while (statusNotice.lastChild) {
+			statusNotice.removeChild(statusNotice.lastChild);
+		}
+		const lines = text.split('\n');
+		lines.forEach((line) => {
+			statusNotice.appendChild(document.createTextNode(line));
+			statusNotice.appendChild(document.createElement('br'));
+		});
+	}
+
+	function displayFailureNotice(err) {
+		console.error(err);
+		if (err instanceof Error) {
+			setStatusNotice(err.message);
+		} else if (typeof err === 'string') {
+			setStatusNotice(err);
+		} else {
+			setStatusNotice('Wystąpił nieznany błąd podczas uruchamiania gry.');
+		}
+		setStatusMode('notice');
+		initializing = false;
+	}
+
+	const missing = Engine.getMissingFeatures({
+		threads: GODOT_THREADS_ENABLED,
+	});
+
+	if (missing.length !== 0) {
+		const missingMsg = 'Błąd\nPrzeglądarka nie obsługuje wymaganych funkcji:\n';
+		displayFailureNotice(missingMsg + missing.join('\n'));
+	} else {
+		setStatusMode('progress');
+		engine.startGame({
+			'onProgress': function (current, total) {
+				if (current > 0 && total > 0) {
+					statusProgress.value = current;
+					statusProgress.max = total;
+					const pct = Math.min(100, Math.round((current / total) * 100));
+					statusLabel.textContent = 'Ładowanie Pacanowa... ' + pct + '%';
+				} else {
+					statusProgress.removeAttribute('value');
+					statusProgress.removeAttribute('max');
+				}
+			},
+		}).then(() => {
+			setStatusMode('hidden');
+		}, displayFailureNotice);
+	}
+}());
+		</script>
+	</body>
+</html>
+
